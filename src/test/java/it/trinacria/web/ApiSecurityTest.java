@@ -170,6 +170,22 @@ class ApiSecurityTest extends TestBase {
     }
 
     @Test
+    void nonSiPuoRiempireIlDiarioConPausaERiavvio() throws Exception {
+        Person anna = someone();
+        mvc.perform(anna.with(post("/api/agents")).contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Prova","market":"BTC-EUR","strategy":"REBALANCE","params":{},"interval":60,"budget":100,"maxLossPct":20}"""))
+                .andExpect(status().isCreated());
+        long agent = jdbc.sql("select id from agent where user_id = :id").param("id", id(anna)).query(Long.class).single();
+        int accepted = 0;
+        for (int i = 0; i < 40; i++) {
+            String action = i % 2 == 0 ? "pause" : "resume";
+            if (mvc.perform(anna.with(post("/api/agents/" + agent + "/" + action))).andReturn().getResponse().getStatus() == 200) accepted++;
+        }
+        assertThat(accepted).as("con la creazione fanno 20 operazioni in un minuto").isEqualTo(19);
+        mvc.perform(anna.with(delete("/api/agents/" + agent))).andExpect(status().isNoContent());
+    }
+
+    @Test
     void nelDatabaseCeSoloLImprontaDellaPassword() throws Exception {
         Person anna = someone();
         String hash = jdbc.sql("select password_hash from app_user where username = :n").param("n", anna.name).query(String.class).single();

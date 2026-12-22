@@ -98,6 +98,7 @@ class AgentController {
 
     @PostMapping("/agents/{id}/{action:pause|resume}")
     Views.AgentView toggle(@PathVariable long id, @PathVariable String action, @AuthenticationPrincipal Trader trader) {
+        limiter.check("agents:" + trader.id(), 20, 60, "Troppe operazioni: riprova tra un minuto.");
         return views.agent(agents.setRunning(id, trader.id(), action.equals("resume")));
     }
 
