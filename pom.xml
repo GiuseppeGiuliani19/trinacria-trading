@@ -15,7 +15,7 @@
   <description>Simulatore di trading in tempo reale: Spring Boot e Angular</description>
   <properties>
     <java.version>21</java.version>
-    <node.version>v24.15.0</node.version>
+    <node.version>v24.24.0</node.version>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
