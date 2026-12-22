@@ -14,6 +14,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
@@ -41,7 +42,7 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, LoginProvider provider, SessionRegistry sessions) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, LoginProvider provider, SessionRegistry sessions, LiveSessions live) throws Exception {
         return http
                 // Un solo gestore: aggiungendolo a quello predefinito ogni password verrebbe controllata due volte
                 .authenticationManager(new ProviderManager(provider))
@@ -52,7 +53,12 @@ class SecurityConfig {
                         .anyRequest().permitAll())
                 .csrf(csrf -> csrf.spa())
                 .formLogin(form -> form.loginPage("/accedi").loginProcessingUrl("/api/auth/login")
-                        .successHandler((request, response, auth) -> response.setStatus(204))
+                        .successHandler((request, response, auth) -> {
+                            // Oltre i cinque accessi il più vecchio scade: si chiude anche il suo collegamento in tempo reale
+                            sessions.getAllSessions(auth.getPrincipal(), true).stream().filter(SessionInformation::isExpired)
+                                    .forEach(expired -> live.closeSession(expired.getSessionId()));
+                            response.setStatus(204);
+                        })
                         .failureHandler((request, response, error) ->
                                 write(response, error instanceof LockedException ? 429 : 401, message(error))))
                 .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("SESSIONE")

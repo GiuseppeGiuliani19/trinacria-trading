@@ -52,7 +52,11 @@ public class LiveSessions implements WebSocketHandlerDecoratorFactory {
 
     @EventListener
     void onHttpSessionEnd(HttpSessionDestroyedEvent event) {
-        closeAll(s -> httpSession(s).equals(event.getId()));
+        closeSession(event.getId());
+    }
+
+    void closeSession(String id) {
+        closeAll(s -> httpSession(s).equals(id));
     }
 
     private static String httpSession(WebSocketSession session) {

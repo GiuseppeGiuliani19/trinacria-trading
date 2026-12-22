@@ -139,4 +139,15 @@ class LiveTest extends TestBase {
         assertThat(anna.post("/api/auth/logout", "")).isEqualTo(204);
         assertThat(anna.closed.await(5, TimeUnit.SECONDS)).isTrue();
     }
+
+    @Test
+    void alSestoAccessoSiChiudeAncheIlCollegamentoDelPrimo() throws Exception {
+        String anna = person();
+        Browser first = new Browser().login(anna).connect(null), second = new Browser().login(anna).connect(null);
+        for (int i = 3; i <= 5; i++) new Browser().login(anna);
+        assertThat(first.closed.getCount()).as("con cinque accessi resta aperto").isEqualTo(1);
+        new Browser().login(anna);
+        assertThat(first.closed.await(3, TimeUnit.SECONDS)).as("il collegamento del primo accesso si chiude").isTrue();
+        assertThat(second.closed.getCount()).as("gli altri restano aperti").isEqualTo(1);
+    }
 }
