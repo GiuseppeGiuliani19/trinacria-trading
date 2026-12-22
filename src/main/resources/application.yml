@@ -2,7 +2,8 @@ spring:
   application.name: trinacria-trading
   # Senza configurazione: un file nella cartella data. Per PostgreSQL basta impostare DB_URL, DB_USER e DB_PASSWORD.
   datasource:
-    # WRITE_DELAY=0: ogni operazione finisce subito su disco, così non si perde niente nemmeno se il programma viene chiuso di colpo
+    # WRITE_DELAY=0: ogni operazione finisce subito su disco, così non si perde niente nemmeno se il programma
+    # viene chiuso di colpo. Già con 4 ms, ucciso a metà lavoro, H2 perde le ultime operazioni confermate.
     url: ${DB_URL:jdbc:h2:file:./data/trinacria;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;WRITE_DELAY=0}
     username: ${DB_USER:trinacria}
     password: ${DB_PASSWORD:}

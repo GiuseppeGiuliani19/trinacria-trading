@@ -65,7 +65,7 @@ Per ricominciare da zero, ferma il programma e cancella la cartella `data`.
 - Protezione dalle richieste inviate da altri siti, regole severe su cosa può caricare la pagina, limiti a richieste, dimensioni e collegamenti.
 - Il programma ascolta solo dal tuo computer. Non usa nessuna chiave API.
 
-**Limiti:** è un progetto didattico, non una borsa vera. Le crypto e gli euro sono finti. Mancano la verifica dell'email, il recupero della password e l'accesso in due passaggi. Il file del database H2 non è cifrato: lo protegge l'account del computer.
+**Limiti:** è un progetto didattico, non una borsa vera. Le crypto e gli euro sono finti. Mancano la verifica dell'email, il recupero della password e l'accesso in due passaggi. Il file del database H2 non è cifrato: lo protegge l'account del computer. Mentre il programma gira quel file cresce, circa 100 MB al giorno, e si ricompatta quando lo fermi con `Ctrl+C`. Per tenerlo sempre acceso usa PostgreSQL.
 
 ## Configurazione
 
