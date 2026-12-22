@@ -1,0 +1,89 @@
+<h1>Agenti</h1>
+<div class="split">
+  <div class="stack">
+    <section class="panel">
+      <h2>I tuoi agenti</h2>
+      @for (agent of agents(); track agent.id) {
+        <article class="agent">
+          <header class="panel-head">
+            <h3>{{ agent.name }}&ngsp;<span class="state" [class.running]="agent.status === 'RUNNING'">{{ agent.status === 'RUNNING' ? 'Al lavoro' : 'In pausa' }}</span></h3>
+            <p class="num"><b>{{ agent.equity | euro }}</b>&ngsp;<app-change [value]="agent.result" unit="€" /></p>
+          </header>
+          <p class="muted small">{{ agent.strategyLabel }} su {{ agent.market }}, decide ogni {{ agent.interval }} min. Budget {{ agent.budget | euro }}, si ferma se perde il {{ agent.maxLossPct }}%.</p>
+          <p class="small num">Ha in mano {{ agent.position | num }} {{ agent.market.slice(0, 3) }} e {{ agent.cash | euro }}. Scambi: {{ agent.trades }}.</p>
+          @if (closing() === agent.id) {
+            <p>{{ agent.position > 0 ? 'Vuoi vendere quello che ha comprato?' : 'Chiudere questo agente?' }}</p>
+            <p class="actions">
+              @if (agent.position > 0) {
+                <button type="button" class="primary" [disabled]="working()" (click)="close(agent, true)">Vendi e chiudi</button>
+                <button type="button" class="ghost" [disabled]="working()" (click)="close(agent, false)">Chiudi e tieni</button>
+              } @else { <button type="button" class="primary" [disabled]="working()" (click)="close(agent, false)">Chiudi</button> }
+              <button type="button" class="ghost" (click)="closing.set(null)">Non ora</button>
+            </p>
+          } @else {
+            <p class="actions">
+              <button type="button" class="ghost" [disabled]="working()" (click)="toggle(agent)">{{ agent.status === 'RUNNING' ? 'Metti in pausa' : 'Riavvia' }}</button>
+              <button type="button" class="ghost" [attr.aria-expanded]="logs()?.id === agent.id" (click)="toggleLog(agent)">{{ logs()?.id === agent.id ? 'Nascondi diario' : 'Diario' }}</button>
+              <button type="button" class="ghost" (click)="closing.set(agent.id)">Chiudi agente</button>
+            </p>
+          }
+          @if (logs()?.id === agent.id) {
+            <ul class="log">
+              @for (line of logs()!.lines; track $index) { <li><time class="num muted">{{ line.at | when }}</time> {{ line.message }}</li> }
+              @empty { <li class="muted">Ancora niente da raccontare.</li> }
+            </ul>
+          }
+        </article>
+      } @empty {
+        <p class="muted">{{ agents() ? 'Non hai ancora agenti. Creane uno qui sotto, o prova prima una strategia nel laboratorio.' : 'Carico…' }}
+          @if (agents()) { <a routerLink="/laboratorio">Vai al laboratorio</a> }</p>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Crea un agente</h2>
+      @if (strategy(); as s) {
+        <form (submit)="$event.preventDefault(); create()" novalidate>
+          <div class="fields">
+            <label>Nome <input maxlength="40" autocomplete="off" [value]="name()" (input)="name.set(text($event))"></label>
+            <label>Mercato <select (change)="market.set(text($event))">
+              @for (m of markets.all(); track m.symbol) { <option [value]="m.symbol" [selected]="m.symbol === market()">{{ m.label }}</option> }</select></label>
+            <label>Strategia <select (change)="choose(text($event))">
+              @for (o of strategies(); track o.id) { <option [value]="o.id" [selected]="o.id === strategyId()">{{ o.label }}</option> }</select></label>
+          </div>
+          <app-strategy-fields [strategy]="s" [(params)]="params" />
+          <div class="fields">
+            <label>Decide ogni <select (change)="interval.set(+text($event))">
+              @for (i of [1, 5, 15, 60]; track i) { <option [value]="i" [selected]="i === interval()">{{ i === 60 ? '1 ora' : i + ' min' }}</option> }</select></label>
+            <label>Budget (€) <input class="num" inputmode="decimal" autocomplete="off" [value]="budget()" (input)="budget.set(text($event))"></label>
+            <label>Perdita massima (%) <input class="num" type="number" min="1" max="90" [value]="maxLoss()" (input)="maxLoss.set(+text($event))"></label>
+          </div>
+          @if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
+          <button class="primary" [disabled]="working()">Crea agente</button>
+        </form>
+      } @else if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <h2>Chi tiene vivo il mercato</h2>
+      <ul class="crew">
+        @for (m of crew()?.members; track m.name) {
+          <li><b>{{ m.name }}</b>&ngsp;<span class="muted">{{ m.role }}</span><p class="small">{{ m.description }}</p>
+            @if (m.lastAction) { <p class="small muted">{{ m.at | when: 'ora' }}: {{ m.lastAction }}</p> }</li>
+        }
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Cosa si dicono Alice e Bob</h2>
+      <p class="muted small">Alice conosce i prezzi reali solo da questi messaggi. <code>tell</code> informa, <code>ask</code> chiede.</p>
+      <ul class="talk" tabindex="0" aria-label="Messaggi tra gli agenti">
+        @for (m of crew()?.messages; track $index) {
+          <li [class.alice]="m.sender === 'Alice'"><span class="muted small num">{{ m.at | when: 'ora' }}</span>&ngsp;<b>{{ m.sender }}</b> → {{ m.receiver }}
+            <code>{{ m.performative }} {{ m.content }}</code>&ngsp;<span class="muted small">{{ m.market }}</span></li>
+        } @empty { <li class="muted">Ancora nessun messaggio.</li> }
+      </ul>
+    </section>
+  </div>
+</div>

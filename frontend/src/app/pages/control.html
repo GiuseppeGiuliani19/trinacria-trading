@@ -1,0 +1,66 @@
+<h1>Controllo</h1>
+@if (overview(); as o) {
+  <div class="tiles">
+    <div class="panel tile"><h2>Iscritti</h2><p class="big num">{{ o.users | num }}</p><p class="muted small">Collegati ora: {{ o.liveSessions }}</p></div>
+    <div class="panel tile"><h2>Agenti degli utenti</h2><p class="big num">{{ o.agents | num }}</p><p class="muted small">Al lavoro in questo momento</p></div>
+    <div class="panel tile"><h2>Scambi</h2><p class="big num">{{ o.trades | num }}</p><p class="muted small">Ordini aperti: {{ o.openOrders | num }}</p></div>
+  </div>
+  @if (o.priceProblem) { <p class="notice">{{ o.priceProblem }} Il mercato continua con gli ultimi prezzi conosciuti.</p> }
+
+  <div class="split even">
+    <section class="panel">
+      <header class="panel-head"><h2>Quadratura dei conti</h2><button type="button" class="ghost" [disabled]="busy()" (click)="audit()">Ricontrolla</button></header>
+      <p>{{ o.audit.ok ? '✓ Tutti i conti tornano.' : '✕ Ci sono conti che non tornano.' }}&ngsp;<span class="muted small">Controllo delle {{ o.audit.at | when: 'ora' }}</span></p>
+      <ul class="checks">
+        @for (c of o.audit.checks; track c.name) {
+          <li><b>{{ c.problems === 0 ? '✓' : '✕' }} {{ c.name }}</b>&ngsp;<span class="muted small">{{ c.description }}.{{ c.problems ? ' Problemi: ' + c.problems : '' }}</span></li>
+        }
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Mercati</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Mercati">
+        <table class="num">
+          <thead><tr><th scope="col">Mercato</th><th scope="col">Prezzo</th><th scope="col">Dal reale</th><th scope="col">Stato</th></tr></thead>
+          <tbody>
+            @for (t of o.markets; track t.symbol) {
+              <tr><td>{{ t.symbol }}</td><td>{{ t.last | euro: false : t.priceDecimals }}</td><td><app-change [value]="gap(t)" /></td>
+                <td><button type="button" class="ghost" [disabled]="busy()" (click)="halt(t)">{{ t.halted ? 'Riapri' : 'Sospendi' }}</button></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+}
+
+<section class="panel">
+  <h2>Utenti</h2>
+  <p class="muted small">Di proposito qui non si vedono ordini e saldi: sono visibili solo al loro proprietario.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Utenti">
+    <table>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Iscritto</th><th scope="col">Stato</th><th scope="col"><span class="hidden">Azioni</span></th></tr></thead>
+      <tbody>
+        @for (u of users(); track u.id) {
+          <tr><td>{{ u.username }}{{ u.role === 'ADMIN' ? ' (amministratore)' : '' }}</td><td class="num">{{ u.createdAt | when }}</td><td>{{ u.enabled ? 'Attivo' : 'Disattivato' }}</td>
+            <td>@if (u.username !== session.user()?.username) { <button type="button" class="ghost" [disabled]="busy()" (click)="enable(u)">{{ u.enabled ? 'Disattiva' : 'Riattiva' }}</button> }</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (security(); as s) {
+  <div class="split even">
+    <section class="panel">
+      <h2>Accessi sospetti</h2>
+      @for (a of s.alerts; track a.id) { <p class="alert-row"><b>{{ a.at | when }}</b> Troppi errori sull'utente {{ a.username }}, da <span class="num">{{ a.ip }}</span></p> }
+      @empty { <p class="muted">Nessun tentativo sospetto.</p> }
+    </section>
+    <section class="panel">
+      <h2>Azioni degli amministratori</h2>
+      @for (e of s.events; track $index) { <p class="alert-row"><b>{{ e.at | when }}</b> {{ e.actor }}: {{ e.action }} ({{ e.detail }})</p> }
+      @empty { <p class="muted">Ancora nessuna azione.</p> }
+    </section>
+  </div>
+}

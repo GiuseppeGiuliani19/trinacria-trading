@@ -1,0 +1,102 @@
+@if (ticker(); as t) {
+  <h1 class="hidden">Mercato {{ t.label }}</h1>
+  <nav class="markets" aria-label="Mercati">
+    @for (m of markets.all(); track m.symbol) {
+      <button type="button" [class.on]="m.symbol === symbol()" [attr.aria-current]="m.symbol === symbol() ? 'true' : null" (click)="go(m.symbol)">
+        <b>{{ m.base }}</b><span class="num">{{ m.last | euro: false : m.priceDecimals }}</span><app-change [value]="m.change" />
+      </button>
+    }
+  </nav>
+  @if (t.halted) { <p class="notice">Il mercato {{ t.symbol }} è sospeso: non si possono inserire ordini.</p> }
+
+  <div class="terminal">
+    <div class="tabs" role="group" aria-label="Cosa mostrare">
+      <button type="button" [class.on]="tab() === 'chart'" [attr.aria-pressed]="tab() === 'chart'" (click)="tab.set('chart')">Grafico</button>
+      <button type="button" [class.on]="tab() === 'book'" [attr.aria-pressed]="tab() === 'book'" (click)="tab.set('book')">Libro</button>
+      <button type="button" [class.on]="tab() === 'trades'" [attr.aria-pressed]="tab() === 'trades'" (click)="tab.set('trades')">Scambi</button>
+    </div>
+
+    <section class="panel area-chart" [class.away]="tab() !== 'chart'">
+      <header class="panel-head">
+        <h2>{{ t.label }}&ngsp;<span class="num big">{{ t.last | euro: false : t.priceDecimals }}</span>&ngsp;<app-change [value]="t.change" /></h2>
+        <div class="segmented small" role="group" aria-label="Durata di una candela">
+          @for (i of intervals; track i.value) {
+            <button type="button" [class.on]="interval() === i.value" [attr.aria-pressed]="interval() === i.value" (click)="interval.set(i.value)">{{ i.label }}</button>
+          }
+        </div>
+      </header>
+      <app-candle-chart [bars]="bars()" [decimals]="t.priceDecimals" [label]="t.label" />
+      <p class="muted small">
+        @if (t.referenceLive) {
+          Prezzo reale su CoinGecko: <b class="num">{{ t.reference | euro: false : t.priceDecimals }}</b>.
+        } @else {
+          CoinGecko non risponde: per ora il mercato parte da un prezzo di riserva.
+        }
+        &ngsp;
+        @if (simulated()) { Le candele più vecchie sono simulate. }
+      </p>
+    </section>
+
+    <section class="panel area-book" [class.away]="tab() !== 'book'">
+      <h2>Libro degli ordini</h2>
+      <div class="book num">
+        <div class="book-head"><span>Prezzo (€)</span><span>Quantità</span></div>
+        @for (row of asks(); track row.price) {
+          <button type="button" class="ask" (click)="pick(row.price)" [attr.aria-label]="'Vendono ' + row.quantity + ' a ' + row.price + ' euro: usa questo prezzo'">
+            <i [style.width.%]="row.depth"></i><span>{{ row.price | num: t.priceDecimals }}</span><span>{{ row.quantity | num: t.quantityDecimals }}</span></button>
+        }
+        <p class="spread">@if (spread(); as s) { Distanza {{ s.value | num: t.priceDecimals }} € ({{ s.percent | num: 2 : 2 }}%) } @else { Nessuna offerta }</p>
+        @for (row of bids(); track row.price) {
+          <button type="button" class="bid" (click)="pick(row.price)" [attr.aria-label]="'Comprano ' + row.quantity + ' a ' + row.price + ' euro: usa questo prezzo'">
+            <i [style.width.%]="row.depth"></i><span>{{ row.price | num: t.priceDecimals }}</span><span>{{ row.quantity | num: t.quantityDecimals }}</span></button>
+        }
+      </div>
+    </section>
+
+    <section class="panel area-trades" [class.away]="tab() !== 'trades'">
+      <h2>Ultimi scambi</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Ultimi scambi">
+        <table class="num">
+          <thead><tr><th scope="col">Ora</th><th scope="col">Prezzo</th><th scope="col">Quantità</th></tr></thead>
+          <tbody>
+            @for (trade of trades(); track trade.id) {
+              <tr><td>{{ trade.at | when: 'ora' }}</td>
+                <td><span class="change" [class.up]="trade.side === 'BUY'" [class.down]="trade.side === 'SELL'">{{ trade.side === 'BUY' ? '▲' : '▼' }} {{ trade.price | num: t.priceDecimals }}</span></td>
+                <td>{{ trade.quantity | num: t.quantityDecimals }}</td></tr>
+            } @empty { <tr><td colspan="3" class="muted">Ancora nessuno scambio.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel area-form">
+      <h2>Nuovo ordine</h2>
+      <app-order-form [ticker]="t" [book]="fullBook()" [portfolio]="portfolio()" [picked]="picked()" (placed)="loadMine()" />
+    </section>
+
+    <section class="panel area-orders">
+      <header class="panel-head"><h2>I tuoi ordini aperti</h2>
+        @if (orders().length > 1) { <button type="button" class="ghost" (click)="cancelAll()">Annulla tutti</button> }
+      </header>
+      @if (orders().length) {
+        <div class="scroll" tabindex="0" role="region" aria-label="I tuoi ordini aperti">
+          <table class="num">
+            <thead><tr><th scope="col">Mercato</th><th scope="col">Tipo</th><th scope="col">Prezzo</th><th scope="col">Quantità</th><th scope="col">Eseguito</th><th scope="col"><span class="hidden">Azioni</span></th></tr></thead>
+            <tbody>
+              @for (order of orders(); track order.id) {
+                <tr><td>{{ order.market }}</td><td>{{ order.side === 'BUY' ? 'Compra' : 'Vendi' }}</td>
+                  <td>{{ order.price | num: markets.priceDecimals(order.market) }}</td><td>{{ order.quantity | num }}</td>
+                  <td>{{ (100 * order.filled) / order.quantity | num: 0 : 0 }}%</td>
+                  <td><button type="button" class="ghost" [disabled]="cancelling().has(order.id)" (click)="cancel(order)">Annulla</button></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="muted">Nessun ordine in attesa. Un ordine a prezzo limite resta qui finché qualcuno accetta il tuo prezzo.</p>
+      }
+    </section>
+  </div>
+} @else {
+  <p class="muted">Il mercato sta aprendo…</p>
+}

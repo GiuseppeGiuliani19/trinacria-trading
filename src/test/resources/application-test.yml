@@ -1,0 +1,6 @@
+# Database in memoria, nessuna rete e nessun agente di sistema: i test decidono loro cosa succede.
+spring.datasource.url: jdbc:h2:mem:prove;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+trinacria:
+  crew: false
+  prices-url: ""
+  admin-password: Password-di-prova-1

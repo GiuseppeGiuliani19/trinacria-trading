@@ -1,0 +1,78 @@
+<h1>Portafoglio</h1>
+@if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
+@if (portfolio(); as p) {
+  <div class="tiles">
+    <div class="panel tile"><h2>Valore totale</h2><p class="num big">{{ p.equity | euro }}</p></div>
+    <div class="panel tile"><h2>Guadagno o perdita</h2><p class="num big"><app-change [value]="p.result" unit="€" /></p>
+      <p class="muted small">Rispetto ai {{ p.deposited | euro }} iniziali</p></div>
+    <div class="panel tile"><h2>In attesa negli ordini</h2><p class="num big">{{ p.holdings[0].reserved | euro }}</p>
+      <p class="muted small">Euro impegnati nei tuoi acquisti</p></div>
+  </div>
+
+  <section class="panel">
+    <h2>Cosa possiedi</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Cosa possiedi">
+      <table class="num holdings">
+        <thead><tr><th scope="col">Valuta</th><th scope="col">Quantità</th><th scope="col">Impegnata</th><th scope="col">Prezzo medio</th><th scope="col">Prezzo ora</th><th scope="col">Valore</th><th scope="col">Risultato</th><th scope="col">Parte del totale</th></tr></thead>
+        <tbody>
+          @for (h of p.holdings; track h.asset) {
+            <tr><th scope="row">{{ h.label }}</th><td>{{ h.amount | num: h.asset === 'EUR' ? 2 : 0 : h.asset === 'EUR' ? 2 : 5 }}</td>
+              <td>{{ h.reserved | num: h.asset === 'EUR' ? 2 : 0 : h.asset === 'EUR' ? 2 : 5 }}</td>
+              <td>{{ h.averagePrice | euro: false : markets.priceDecimals(h.asset + '-EUR') }}</td>
+              <td>@if (h.asset !== 'EUR') { {{ h.price | euro: false : markets.priceDecimals(h.asset + '-EUR') }} } @else { – }</td>
+              <td>{{ h.value | euro }}</td><td><app-change [value]="h.result" unit="€" /></td>
+              <td><span class="meter"><i [style.width.%]="h.share"></i></span> {{ h.share | num: 0 : 0 }}%</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head"><h2>Storico</h2>
+      <div class="segmented small" role="group" aria-label="Cosa mostrare">
+        @for (t of tabs; track t.id) { <button type="button" [class.on]="tab() === t.id" [attr.aria-pressed]="tab() === t.id" (click)="show(t.id)">{{ t.label }}</button> }
+      </div>
+    </header>
+    <div class="scroll" tabindex="0" role="region" aria-label="Storico">
+      @switch (tab()) {
+        @case ('orders') {
+          <table class="num">
+            <thead><tr><th scope="col">Data</th><th scope="col">Mercato</th><th scope="col">Ordine</th><th scope="col">Prezzo</th><th scope="col">Quantità</th><th scope="col">Eseguita</th><th scope="col">Stato</th></tr></thead>
+            <tbody>
+              @for (o of orders()?.items; track o.id) {
+                <tr><td>{{ o.createdAt | when }}</td><td>{{ o.market }}</td>
+                  <td>{{ o.side === 'BUY' ? 'Compra' : 'Vendi' }}{{ o.type === 'MARKET' ? ' a mercato' : '' }}{{ o.agentId ? ' (agente)' : '' }}</td>
+                  <td>{{ o.average ?? o.price | num: markets.priceDecimals(o.market) }}</td><td>{{ o.quantity | num }}</td><td>{{ o.filled | num }}</td>
+                  <td class="text">{{ status[o.status] }}@if (o.note) { <small class="muted">{{ o.note }}</small> }</td></tr>
+              } @empty { <tr><td colspan="7" class="muted">Nessun ordine. <a routerLink="/mercato">Vai al mercato</a></td></tr> }
+            </tbody>
+          </table>
+        }
+        @case ('trades') {
+          <table class="num">
+            <thead><tr><th scope="col">Data</th><th scope="col">Mercato</th><th scope="col">Tipo</th><th scope="col">Prezzo</th><th scope="col">Quantità</th><th scope="col">Valore</th><th scope="col">Commissione</th></tr></thead>
+            <tbody>
+              @for (t of trades()?.items; track t.id) {
+                <tr><td>{{ t.at | when }}</td><td>{{ t.market }}</td><td>{{ t.side === 'BUY' ? 'Acquisto' : 'Vendita' }}</td>
+                  <td>{{ t.price | num: markets.priceDecimals(t.market) }}</td><td>{{ t.quantity | num }}</td><td>{{ t.value | euro }}</td><td>{{ t.fee | euro }}</td></tr>
+              } @empty { <tr><td colspan="7" class="muted">Ancora nessuno scambio.</td></tr> }
+            </tbody>
+          </table>
+        }
+        @case ('movements') {
+          <table class="num">
+            <thead><tr><th scope="col">Data</th><th scope="col">Movimento</th><th scope="col">Importo</th><th scope="col">Scambio</th></tr></thead>
+            <tbody>
+              @for (m of movements()?.items; track m.id) {
+                <tr><td>{{ m.at | when }}</td><td>{{ kinds[m.kind] }}</td>
+                  <td>{{ m.amount > 0 ? '+' : '' }}{{ m.amount | num: 2 : m.asset === 'EUR' ? 2 : 5 }} {{ m.asset }}</td><td>{{ m.tradeId ? '#' + m.tradeId : '–' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </div>
+    <app-pager [page]="page()" [pages]="(tab() === 'orders' ? orders() : tab() === 'trades' ? trades() : movements())?.pages ?? 0" (go)="page.set($event)" />
+  </section>
+} @else if (!problem()) { <p class="muted">Carico il portafoglio…</p> }

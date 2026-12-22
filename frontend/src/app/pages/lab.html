@@ -1,0 +1,64 @@
+<h1>Laboratorio</h1>
+<p class="lead">Prova una strategia sui prezzi veri del passato prima di affidarla a un agente.</p>
+<section class="panel">
+  @if (strategy(); as s) {
+    <form (submit)="$event.preventDefault(); test()" novalidate>
+      <div class="fields">
+        <label>Mercato <select (change)="market.set(text($event)); clear()">
+          @for (m of markets.all(); track m.symbol) { <option [value]="m.symbol" [selected]="m.symbol === market()">{{ m.label }}</option> }</select></label>
+        <label>Periodo <select (change)="days.set(+text($event)); clear()">
+          @for (d of [30, 90, 365]; track d) { <option [value]="d" [selected]="d === days()">{{ d === 365 ? 'Un anno, ogni giorno' : d + ' giorni, ogni ora' }}</option> }</select></label>
+        <label>Strategia <select (change)="choose(text($event))">
+          @for (o of strategies(); track o.id) { <option [value]="o.id" [selected]="o.id === strategyId()">{{ o.label }}</option> }</select></label>
+      </div>
+      <app-strategy-fields [strategy]="s" [(params)]="params" />
+      <p class="actions">
+        <button class="primary" [disabled]="busy()">{{ busy() === 'run' ? 'Calcolo…' : 'Prova la strategia' }}</button>
+        <button type="button" class="ghost" [disabled]="busy()" (click)="find()">{{ busy() === 'search' ? 'Cerco…' : 'Cerca i parametri migliori' }}</button>
+      </p>
+    </form>
+  }
+  @if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
+</section>
+
+@if (run(); as r) {
+  <section class="panel" aria-live="polite">
+    <header class="panel-head"><h2>Risultato</h2>
+      <a class="button ghost" routerLink="/agenti" [queryParams]="query(r.params)">Crea un agente così</a></header>
+    <div class="figures">
+      <div><h3>Strategia</h3><p class="big num"><app-change [value]="r.result.totalReturn" /></p></div>
+      <div><h3>Compra e aspetta</h3><p class="big num"><app-change [value]="r.result.holdReturn" /></p></div>
+      <div><h3>Perdita massima</h3><p class="big num">{{ r.result.maxDrawdown | pct: false }}</p><p class="muted small">Compra e aspetta: {{ r.result.holdDrawdown | pct: false }}</p></div>
+      <div><h3>Operazioni</h3><p class="big num">{{ r.result.trades }}</p><p class="muted small">Vendite in guadagno: {{ r.result.winRate | num: 0 : 0 }}%</p></div>
+      <div><h3>Tempo investito</h3><p class="big num">{{ r.result.exposure | num: 0 : 0 }}%</p><p class="muted small">Commissioni: {{ r.result.fees | num: 2 : 2 }} ogni 100 €</p></div>
+    </div>
+    <h3>Quanto valgono 100 € iniziali</h3>
+    <app-line-chart [times]="r.times" [lines]="lines()" label="Valore nel tempo di 100 euro, con la strategia e comprando e aspettando" />
+    <p class="muted small">Commissioni e un piccolo peggioramento del prezzo sono compresi. Dati di CoinGecko del {{ r.dataAt | when }}. I risultati passati non dicono cosa succederà.</p>
+  </section>
+}
+
+@if (search(); as f) {
+  <section class="panel" aria-live="polite">
+    <h2>Ricerca su {{ f.tried }} combinazioni</h2>
+    <p>I parametri sono scelti sul primo 70% del periodo e poi verificati sul resto, che la ricerca non ha mai visto.</p>
+    <div class="split even">
+      <div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Le combinazioni migliori">
+          <table class="num">
+            <thead><tr><th scope="col">Parametri</th><th scope="col">Scelta</th><th scope="col">Verifica</th><th scope="col"><span class="hidden">Azioni</span></th></tr></thead>
+            <tbody>
+              @for (a of f.best; track $index) {
+                <tr><td class="text">{{ describe(a.params) }}</td><td><app-change [value]="a.training" /></td><td><app-change [value]="a.check" /></td>
+                  <td><button type="button" class="ghost" [disabled]="busy()" (click)="use(a)">Prova</button></td></tr>
+              }
+              <tr><td class="text muted">Compra e aspetta</td><td><app-change [value]="f.holdTraining" /></td><td><app-change [value]="f.holdCheck" /></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="notice">{{ verdict() }}</p>
+      </div>
+      <app-scatter [points]="points()" xLabel="Rendimento nella scelta (%)" yLabel="Rendimento nella verifica (%)" />
+    </div>
+  </section>
+}

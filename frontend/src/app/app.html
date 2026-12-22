@@ -1,0 +1,41 @@
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="top">
+  <a class="brand" routerLink="/"><img src="logo.svg" alt="" width="30" height="30"><span>Trinacria<span class="brand-more">&ngsp;Trading</span></span></a>
+  @if (session.user(); as user) {
+    <button type="button" class="ghost menu-button" [attr.aria-expanded]="menuOpen()" aria-controls="menu" (click)="menuOpen.set(!menuOpen())">
+      {{ menuOpen() ? 'Chiudi' : 'Menu' }}
+    </button>
+    <nav id="menu" class="menu" [class.open]="menuOpen()" aria-label="Pagine">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
+      }
+      <span class="spacer"></span>
+      <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">
+        {{ user.username }}@if (user.alerts) { <span class="badge" title="Avvisi di sicurezza">{{ user.alerts }}</span> }
+      </a>
+      <button type="button" class="ghost" (click)="theme.toggle()">{{ theme.theme() === 'dark' ? 'Tema chiaro' : 'Tema scuro' }}</button>
+      <button type="button" class="ghost" (click)="logout()">Esci</button>
+    </nav>
+  } @else {
+    <span class="spacer"></span>
+    <button type="button" class="ghost" (click)="theme.toggle()">{{ theme.theme() === 'dark' ? 'Tema chiaro' : 'Tema scuro' }}</button>
+    <a class="button ghost" routerLink="/accedi">Accedi</a>
+  }
+</header>
+@if (session.user() && !live.connected() && live.connections() > 0) {
+  <p class="offline" role="status">Collegamento interrotto: i prezzi sono fermi. Riprovo da solo…</p>
+}
+<main id="contenuto" tabindex="-1"><router-outlet /></main>
+<footer class="foot">
+  <p>Simulatore a scopo didattico: i soldi sono finti e niente di ciò che vedi è un consiglio finanziario.</p>
+  <p>Prezzi reali da <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>. Grafici: Lightweight Charts™ di
+    <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a>.</p>
+</footer>
+<div class="toasts" role="status" aria-live="polite">
+  @for (toast of toasts.items(); track toast.id) {
+    <div class="toast" [class.error]="toast.kind === 'error'">
+      <span>{{ toast.text }}</span>
+      <button type="button" class="ghost" aria-label="Chiudi avviso" (click)="toasts.close(toast.id)">✕</button>
+    </div>
+  }
+</div>
