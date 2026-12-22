@@ -70,6 +70,17 @@ class LoginGuardTest extends TestBase {
     }
 
     @Test
+    void chiAttaccaDaTanteRetiNonChiudeFuoriIlProprietario() {
+        String owner = newName();
+        assertThat(guard.begin("10.2.0.1", owner)).isZero();
+        guard.succeeded("10.2.0.1", owner);
+        for (int ip = 10; ip < 20; ip++) for (int i = 0; i < 5; i++) wrong("10.2.0." + ip, owner);
+        assertThat(guard.begin("10.2.0.9", owner)).as("da una rete mai vista si aspetta").isPositive();
+        for (int i = 0; i < 5; i++) assertThat(wrong("10.2.0.1", owner)).as("da casa sua si entra").isTrue();
+        assertThat(wrong("10.2.0.1", owner)).as("ma anche lì solo cinque errori").isFalse();
+    }
+
+    @Test
     void centoPasswordNelloStessoIstanteENeControllaCinque() throws Exception {
         String name = users.register(newName(), "Una-password-lunga-3").getUsername();
         AtomicInteger checked = new AtomicInteger(), blocked = new AtomicInteger();

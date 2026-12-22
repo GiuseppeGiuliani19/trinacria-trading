@@ -28,13 +28,18 @@ public class LoginGuard {
     public static final int PER_ADDRESS = 5, PER_USER = 30;
     static final Duration WINDOW = Duration.ofMinutes(15);
     private static final int MEMORY = 20_000;
+    private static final Duration REMEMBER = Duration.ofDays(30);
 
     private record Attempt(String address, String userKey, Instant at) {}
+
+    private record Place(String address, String userKey) {}
 
     public record Alert(long id, Instant at, String ip, String username, boolean seen) {}
 
     private final Deque<Attempt> failures = new ArrayDeque<>();
     private final Map<String, Instant> alerted = new HashMap<>();
+    /** Da dove ogni utente è già entrato: lì gli errori commessi da altre reti non lo bloccano. */
+    private final Map<Place, Instant> known = new HashMap<>();
     private final JdbcClient jdbc;
     private final Clock clock;
 
@@ -54,8 +59,10 @@ public class LoginGuard {
         while (!failures.isEmpty() && (failures.peekFirst().at().isBefore(limit) || failures.size() > MEMORY)) {
             failures.removeFirst();
         }
-        long wait = Math.max(wait(now, PER_ADDRESS, a -> a.address().equals(network(address))),
-                wait(now, PER_USER, a -> a.userKey().equals(userKey)));
+        long wait = wait(now, PER_ADDRESS, a -> a.address().equals(network(address)));
+        if (!known.containsKey(new Place(network(address), userKey))) {
+            wait = Math.max(wait, wait(now, PER_USER, a -> a.userKey().equals(userKey)));
+        }
         if (wait == 0) failures.addLast(new Attempt(network(address), userKey, now));
         return wait;
     }
@@ -72,6 +79,9 @@ public class LoginGuard {
      * Così chi attacca non può azzerare il conteggio entrando ogni tanto con un account suo.
      */
     synchronized void succeeded(String address, String userKey) {
+        Instant now = clock.instant();
+        known.values().removeIf(at -> at.isBefore(now.minus(REMEMBER)));
+        known.put(new Place(network(address), userKey), now);
         failures.removeIf(a -> a.address().equals(network(address)) && a.userKey().equals(userKey));
     }
 
