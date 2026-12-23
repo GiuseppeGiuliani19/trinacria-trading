@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import it.trinacria.TestBase;
 import it.trinacria.market.Market;
 import it.trinacria.market.TradeRepository;
+import java.net.ConnectException;
+import java.net.http.HttpConnectTimeoutException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.ResourceAccessException;
 
 /** CoinGecko gratuito a volte rifiuta: il sito deve partire lo stesso e rimettersi a posto da solo. */
 class PastTest extends TestBase {
@@ -105,6 +108,12 @@ class PastTest extends TestBase {
         for (int i = 0; i < 40; i++) past.completeOne();
         // Quattro grafici e dodici storici, ognuno chiesto una volta sola dopo il primo rifiuto
         assertThat(source.asked).hasSize(1 + 4 + 12).startsWith("BTC/1", "BTC/1", "ETH/1", "DOT/1", "ADA/1", "BTC/90");
+    }
+
+    @Test
+    void ilTempoScadutoNonEUnaReteAssente() {
+        assertThat(CoinGecko.slow(new ResourceAccessException("", new HttpConnectTimeoutException("scaduto")))).isTrue();
+        assertThat(CoinGecko.slow(new ResourceAccessException("", new ConnectException("rete assente")))).isFalse();
     }
 
     @Test

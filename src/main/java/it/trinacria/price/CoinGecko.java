@@ -3,6 +3,7 @@ package it.trinacria.price;
 import it.trinacria.TradingProperties;
 import it.trinacria.market.Market;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ class CoinGecko implements PriceSource {
 
     CoinGecko(TradingProperties settings) {
         enabled = !settings.pricesUrl().isBlank();
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         client = RestClient.builder().requestFactory(factory).baseUrl(enabled ? settings.pricesUrl() : "http://localhost")
                 .defaultHeader("Accept", "application/json").build();
@@ -74,7 +75,12 @@ class CoinGecko implements PriceSource {
             throw new Unavailable(status == 429 ? "CoinGecko ha ricevuto troppe richieste: riprova tra un minuto."
                     : "CoinGecko ha risposto con l'errore " + status + ".", status == 429 || status >= 500);
         } catch (RestClientException e) {
-            throw new Unavailable("CoinGecko non risponde: controlla la connessione.");
+            throw new Unavailable("CoinGecko non risponde: controlla la connessione.", slow(e));
         }
+    }
+
+    /** Tempo scaduto, non rete assente: succede quando il computer è lento ad avviarsi, e poco dopo funziona. */
+    static boolean slow(RestClientException e) {
+        return e.getMostSpecificCause() instanceof HttpTimeoutException;
     }
 }
