@@ -1,0 +1,12 @@
+# Demo gratuita su Render: la accende SPRING_PROFILES_ACTIVE=render, già scritto in render.yaml
+server:
+  address: 0.0.0.0
+  forward-headers-strategy: native
+  servlet.session.cookie.secure: true
+  tomcat:
+    # Davanti a Render c'è Cloudflare, che scrive qui l'indirizzo del visitatore: lui non lo può falsificare
+    remoteip.remote-ip-header: CF-Connecting-IP
+    threads.max: 40
+
+trinacria:
+  demo: true

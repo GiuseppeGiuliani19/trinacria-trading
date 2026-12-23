@@ -63,9 +63,19 @@ Per ricominciare da zero, ferma il programma e cancella la cartella `data`.
 - Dopo 5 password sbagliate dallo stesso indirizzo l'accesso si blocca per 15 minuti. Il proprietario e l'amministratore ricevono un avviso.
 - Ognuno vede e tocca solo i propri ordini, saldi e agenti: per gli altri risultano inesistenti. Anche l'area Controllo risponde «non trovato» a chi non è amministratore.
 - Protezione dalle richieste inviate da altri siti, regole severe su cosa può caricare la pagina, limiti a richieste, dimensioni e collegamenti.
-- Il programma ascolta solo dal tuo computer. Non usa nessuna chiave API.
+- Sul tuo computer il programma ascolta solo da lì. Non usa nessuna chiave API.
 
 **Limiti:** è un progetto didattico, non una borsa vera. Le crypto e gli euro sono finti. Mancano la verifica dell'email, il recupero della password e l'accesso in due passaggi. Il file del database H2 non è cifrato: lo protegge l'account del computer. Mentre il programma gira quel file cresce, circa 100 MB al giorno, e si ricompatta quando lo fermi con `Ctrl+C`. Per tenerlo sempre acceso usa PostgreSQL.
+
+## Una demo online, gratis
+
+[![Pubblica su Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/GiuseppeGiuliani19/trinacria-trading)
+
+Il pulsante legge `render.yaml` e il `Dockerfile`. La password di `admin` è casuale: la trovi su Render, in Environment, alla voce `ADMIN_PASSWORD`.
+
+- **Dorme dopo 15 minuti senza visite.** La visita dopo aspetta un paio di minuti, e **account e dati si cancellano**: ogni pagina lo dice, e i motori di ricerca non la mostrano.
+- **Una scheda aperta la tiene sveglia** e consuma le ore gratuite del mese, in comune con gli altri siti gratuiti dello stesso account.
+- **Gli aggiornamenti si pubblicano a mano:** su Render, «Manual Deploy» e «Deploy latest commit».
 
 ## Configurazione
 
@@ -80,7 +90,7 @@ Tutto facoltativo, con variabili d'ambiente.
 | `COOKIE_SECURE` | `true` quando il sito è in HTTPS | `false` |
 | `FORWARD_HEADERS` | `native` solo dietro un proxy, per riconoscere gli indirizzi veri | `none` |
 
-Se lo pubblichi, usa sempre un proxy HTTPS con `COOKIE_SECURE=true` e `FORWARD_HEADERS=native`.
+Se lo pubblichi altrove, usa sempre un proxy HTTPS con `COOKIE_SECURE=true` e `FORWARD_HEADERS=native`. Su Render pensa a tutto `application-render.yml`.
 
 ## Sviluppo
 

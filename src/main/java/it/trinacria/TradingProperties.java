@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param pricesUrl      servizio dei prezzi reali; vuoto per non usarlo
  * @param adminUsername  amministratore creato al primo avvio
  * @param adminPassword  se manca ne viene generata una e scritta nella console una volta sola
+ * @param demo           sito dimostrativo: lo dice in ogni pagina e resta fuori dai motori di ricerca
  */
 @ConfigurationProperties("trinacria")
 public record TradingProperties(
@@ -21,4 +22,5 @@ public record TradingProperties(
         @DefaultValue("true") boolean crew,
         @DefaultValue("https://api.coingecko.com/api/v3") String pricesUrl,
         @DefaultValue("admin") String adminUsername,
-        @DefaultValue("") String adminPassword) {}
+        @DefaultValue("") String adminPassword,
+        @DefaultValue("false") boolean demo) {}

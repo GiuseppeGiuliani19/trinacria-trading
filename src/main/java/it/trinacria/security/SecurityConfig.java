@@ -1,5 +1,6 @@
 package it.trinacria.security;
 
+import it.trinacria.TradingProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,10 +36,12 @@ class SecurityConfig {
 
     private final JsonMapper json;
     private final RateLimiter limiter;
+    private final boolean demo;
 
-    SecurityConfig(JsonMapper json, RateLimiter limiter) {
+    SecurityConfig(JsonMapper json, RateLimiter limiter, TradingProperties settings) {
         this.json = json;
         this.limiter = limiter;
+        this.demo = settings.demo();
     }
 
     @Bean
@@ -114,6 +117,7 @@ class SecurityConfig {
                 write(response, 429, "Troppe richieste: rallenta un momento.");
                 return;
             }
+            if (demo) response.setHeader("X-Robots-Tag", "noindex");
             chain.doFilter(request, response);
         }
     }

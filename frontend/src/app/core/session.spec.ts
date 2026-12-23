@@ -32,6 +32,14 @@ describe('sessione', () => {
     expect(session.admin()).toBe(false);
   });
 
+  it('dice se è il sito dimostrativo', async () => {
+    expect(session.demo()).toBe(false);
+    const done = session.ready();
+    http.expectOne('/api/auth/me').flush({ user: null, demo: true });
+    await done;
+    expect(session.demo()).toBe(true);
+  });
+
   it('se la sessione finisce torna all’accesso', async () => {
     await enter();
     const answer = firstValueFrom(TestBed.inject(HttpClient).get('/api/portfolio')).catch(errorMessage);

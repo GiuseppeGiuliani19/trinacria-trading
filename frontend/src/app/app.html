@@ -1,4 +1,7 @@
 <a class="skip" href="#contenuto">Vai al contenuto</a>
+@if (session.demo()) {
+  <p class="demo">Sito dimostrativo: i soldi sono finti. Account e dati si cancellano quando il sito va in pausa, quindi non usare una password che hai già altrove.</p>
+}
 <header class="top">
   <a class="brand" routerLink="/"><img src="logo.svg" alt="" width="30" height="30"><span>Trinacria<span class="brand-more">&ngsp;Trading</span></span></a>
   @if (session.user(); as user) {

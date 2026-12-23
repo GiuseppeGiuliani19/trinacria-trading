@@ -1,5 +1,6 @@
 package it.trinacria.web;
 
+import it.trinacria.TradingProperties;
 import it.trinacria.security.AppUser;
 import it.trinacria.security.LoginGuard;
 import it.trinacria.security.RateLimiter;
@@ -36,11 +37,13 @@ class AuthController {
     private final UserService users;
     private final LoginGuard guard;
     private final RateLimiter limiter;
+    private final TradingProperties settings;
 
-    AuthController(UserService users, LoginGuard guard, RateLimiter limiter) {
+    AuthController(UserService users, LoginGuard guard, RateLimiter limiter, TradingProperties settings) {
         this.users = users;
         this.guard = guard;
         this.limiter = limiter;
+        this.settings = settings;
     }
 
     /** Chi sono? Risponde anche a chi non ha fatto l'accesso, con un utente vuoto. */
@@ -48,6 +51,7 @@ class AuthController {
     Map<String, Object> me(@AuthenticationPrincipal Trader trader) {
         Map<String, Object> answer = new java.util.HashMap<>();
         answer.put("user", trader == null ? null : new Me(trader.username(), trader.isAdmin(), guard.unseen(trader.username())));
+        answer.put("demo", settings.demo());
         return answer;
     }
 

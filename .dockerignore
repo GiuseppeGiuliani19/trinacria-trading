@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+.idea
+.vscode
+data
+docs
+target
+frontend/.angular
+frontend/dist
+frontend/node
+frontend/node_modules
+*.log

@@ -96,6 +96,7 @@ main p.lead { margin-bottom: 14px; }
 .menu .ghost { margin-left: 4px; }
 .menu-button { display: none; margin-left: auto; }
 .badge { min-width: 21px; padding: 1px 6px; border-radius: 11px; background: var(--sell); color: #fff; font-size: 0.78rem; font-weight: 600; text-align: center; }
+.demo { padding: 8px clamp(12px, 2vw, 28px); text-align: center; font-size: 0.86rem; background: var(--raised); border-bottom: 1px solid var(--line); }
 .offline { padding: 8px 16px; text-align: center; background: var(--down-wash); }
 .foot { padding: 18px clamp(12px, 2vw, 28px); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 4px 28px; }
 

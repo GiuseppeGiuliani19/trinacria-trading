@@ -1,0 +1,14 @@
+# Demo gratuita su Render: il pulsante nel README legge questo file.
+# Sul piano gratuito i dati si cancellano a ogni pausa o riavvio: va bene per provare, non per tenere gli account.
+services:
+  - type: web
+    name: trinacria-trading
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/public/markets
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: ADMIN_PASSWORD # casuale: la leggi su Render, in Environment
+        generateValue: true

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.random.RandomGenerator;
@@ -76,7 +77,8 @@ public class Crew {
     private final Candles candles;
     private final Messages messages;
     private final boolean enabled;
-    private final RandomGenerator random = RandomGenerator.getDefault();
+    // Quello predefinito di Java manca nelle versioni ridotte, come quella usata da Docker
+    private final RandomGenerator random = new Random();
 
     private final Map<Member, Long> ids = new EnumMap<>(Member.class);
     private final Map<Member, Activity> activity = new ConcurrentHashMap<>();

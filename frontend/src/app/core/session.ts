@@ -12,6 +12,8 @@ export class Session {
   private loading?: Promise<void>;
 
   readonly user = this.state.asReadonly();
+  /** Sito dimostrativo: gli account si cancellano da soli, e chi si iscrive deve saperlo. */
+  readonly demo = signal(false);
   readonly admin = computed(() => this.state()?.admin ?? false);
 
   /** Chiede al server chi siamo, una volta sola; le guardie delle pagine aspettano la risposta. */
@@ -21,7 +23,9 @@ export class Session {
 
   async refresh(): Promise<void> {
     try {
-      this.state.set((await firstValueFrom(this.http.get<{ user: User | null }>('/api/auth/me'))).user);
+      const me = await firstValueFrom(this.http.get<{ user: User | null; demo?: boolean }>('/api/auth/me'));
+      this.state.set(me.user);
+      this.demo.set(me.demo ?? false);
     } catch {
       // Server spento per un attimo: si tiene quello che si sapeva
     }
