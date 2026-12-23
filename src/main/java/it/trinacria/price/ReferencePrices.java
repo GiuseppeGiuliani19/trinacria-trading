@@ -20,6 +20,7 @@ public class ReferencePrices {
     private final PriceSource source;
     private final Map<Market, Reference> prices = new ConcurrentHashMap<>();
     private volatile String problem;
+    private volatile boolean busy;
 
     ReferencePrices(PriceSource source) {
         this.source = source;
@@ -31,9 +32,11 @@ public class ReferencePrices {
             Instant now = Instant.now();
             source.quotes().forEach((market, q) -> prices.put(market, new Reference(q.price(), q.change24h(), now, true)));
             problem = null;
+            busy = false;
         } catch (PriceSource.Unavailable e) {
             if (!e.getMessage().equals(problem)) log.warn("Prezzi reali non aggiornati: {}", e.getMessage());
             problem = e.getMessage();
+            busy = e.busy;
         }
         for (Market market : Market.values()) {
             prices.putIfAbsent(market, new Reference(market.fallbackPrice.doubleValue(), 0, Instant.now(), false));
@@ -43,6 +46,11 @@ public class ReferencePrices {
     /** Null finché non è finito il primo tentativo. */
     public Reference get(Market market) {
         return prices.get(market);
+    }
+
+    /** Il prezzo vero non è mai arrivato, ma solo perché il servizio è occupato. */
+    public boolean worthWaiting() {
+        return busy && prices.values().stream().noneMatch(Reference::live);
     }
 
     /** Perché l'ultimo aggiornamento è fallito, o null se è andato bene. */

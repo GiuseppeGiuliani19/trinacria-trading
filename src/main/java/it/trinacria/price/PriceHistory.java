@@ -46,6 +46,10 @@ public class PriceHistory {
         }
     }
 
+    boolean saved(Market market, int days) {
+        return read(market, days).isPresent();
+    }
+
     private Optional<Series> read(Market market, int days) {
         return jdbc.sql("select points, fetched_at from price_history where market = :market and days = :days")
                 .param("market", market.name()).param("days", days)

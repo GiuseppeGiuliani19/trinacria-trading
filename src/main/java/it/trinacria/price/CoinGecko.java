@@ -70,9 +70,9 @@ class CoinGecko implements PriceSource {
             if (body == null) throw new Unavailable("CoinGecko ha dato una risposta vuota.");
             return body;
         } catch (RestClientResponseException e) {
-            throw new Unavailable(e.getStatusCode().value() == 429
-                    ? "CoinGecko ha ricevuto troppe richieste: riprova tra un minuto."
-                    : "CoinGecko ha risposto con l'errore " + e.getStatusCode().value() + ".");
+            int status = e.getStatusCode().value();
+            throw new Unavailable(status == 429 ? "CoinGecko ha ricevuto troppe richieste: riprova tra un minuto."
+                    : "CoinGecko ha risposto con l'errore " + status + ".", status == 429 || status >= 500);
         } catch (RestClientException e) {
             throw new Unavailable("CoinGecko non risponde: controlla la connessione.");
         }

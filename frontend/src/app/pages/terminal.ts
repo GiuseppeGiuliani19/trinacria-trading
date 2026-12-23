@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, catchError, combineLatest, debounceTime, merge, switchMap } from 'rxjs';
+import { EMPTY, catchError, combineLatest, debounceTime, merge, repeat, switchMap, tap, timer } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
 import { EuroPipe, NumPipe, WhenPipe } from '../core/format';
 import { Live } from '../core/live';
@@ -64,9 +64,14 @@ export class Terminal {
     });
     combineLatest([symbol$, interval$, connections$]).pipe(
       debounceTime(0),
-      switchMap(([symbol, interval]) => this.api.candles(symbol, interval).pipe(catchError(() => EMPTY))),
+      // Finché il passato manca o è simulato si richiede: i prezzi veri possono arrivare dopo qualche minuto
+      switchMap(([symbol, interval]) => this.api.candles(symbol, interval).pipe(
+        tap((bars) => this.bars.set(bars)),
+        catchError(() => EMPTY),
+        repeat({ delay: () => (this.bars().length < 20 || this.simulated() ? timer(30_000) : EMPTY) }),
+      )),
       takeUntilDestroyed(),
-    ).subscribe((bars) => this.bars.set(bars));
+    ).subscribe();
     combineLatest([symbol$, connections$]).pipe(debounceTime(0), takeUntilDestroyed()).subscribe(([symbol]) => void this.loadMarket(symbol));
     symbol$.pipe(
       switchMap((symbol) => this.live.watch<MarketNews>(`/topic/market.${symbol}`)), takeUntilDestroyed(),

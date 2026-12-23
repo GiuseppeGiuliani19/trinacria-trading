@@ -103,6 +103,17 @@ public class Candles {
         }
     }
 
+    /** I prezzi veri sono arrivati: quelli simulati non servono più. */
+    public synchronized void replaceSimulated(Market market, List<PriceSource.Point> points) {
+        byMarket.get(market).values().removeIf(candle -> candle.source() == Source.SIM);
+        jdbc.sql("delete from candle where market = :market and source = 'SIM'").param("market", market.name()).update();
+        backfill(market, points, Source.REAL);
+    }
+
+    public boolean simulatedLastDay(Market market) {
+        return byMarket.get(market).tailMap(minute(Instant.now()) - DAY).values().stream().anyMatch(c -> c.source() == Source.SIM);
+    }
+
     public Long lastMinute(Market market) {
         var candles = byMarket.get(market);
         return candles.isEmpty() ? null : candles.lastKey();

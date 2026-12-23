@@ -17,8 +17,16 @@ public interface PriceSource {
     List<Point> history(Market market, int days);
 
     class Unavailable extends RuntimeException {
+        /** Il servizio c'è ma è occupato: tra poco conviene riprovare. */
+        public final boolean busy;
+
         public Unavailable(String message) {
+            this(message, false);
+        }
+
+        public Unavailable(String message, boolean busy) {
             super(message, null, false, false);
+            this.busy = busy;
         }
     }
 }

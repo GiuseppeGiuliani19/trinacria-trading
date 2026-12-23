@@ -29,6 +29,8 @@
       <p class="muted small">
         @if (t.referenceLive) {
           Prezzo reale su CoinGecko: <b class="num">{{ t.reference | euro: false : t.priceDecimals }}</b>.
+        } @else if (t.last === null) {
+          Il mercato sta per aprire: aspetto i prezzi veri da CoinGecko.
         } @else {
           CoinGecko non risponde: per ora il mercato parte da un prezzo di riserva.
         }

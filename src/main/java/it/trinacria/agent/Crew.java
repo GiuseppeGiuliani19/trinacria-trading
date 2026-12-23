@@ -9,7 +9,7 @@ import it.trinacria.market.OrderRejected;
 import it.trinacria.market.Side;
 import it.trinacria.market.TradingEngine;
 import it.trinacria.price.Candles;
-import it.trinacria.price.PriceSource;
+import it.trinacria.price.Past;
 import it.trinacria.price.ReferencePrices;
 import it.trinacria.security.AppUser;
 import it.trinacria.security.UserRepository;
@@ -73,7 +73,7 @@ public class Crew {
     private final UserRepository users;
     private final BalanceRepository balances;
     private final ReferencePrices reference;
-    private final PriceSource source;
+    private final Past past;
     private final Candles candles;
     private final Messages messages;
     private final boolean enabled;
@@ -94,12 +94,12 @@ public class Crew {
     private final Map<Market, Double> aliceDrift = new ConcurrentHashMap<>();
 
     Crew(TradingEngine engine, UserRepository users, BalanceRepository balances, ReferencePrices reference,
-         PriceSource source, Candles candles, Messages messages, TradingProperties settings) {
+         Past past, Candles candles, Messages messages, TradingProperties settings) {
         this.engine = engine;
         this.users = users;
         this.balances = balances;
         this.reference = reference;
-        this.source = source;
+        this.past = past;
         this.candles = candles;
         this.messages = messages;
         this.enabled = settings.crew();
@@ -114,40 +114,17 @@ public class Crew {
                     .orElseGet(() -> users.save(new AppUser(member.label, null, AppUser.Role.SYSTEM))).getId());
         }
         if (reference.get(Market.BTC) == null) reference.refresh();
+        // Partire da un prezzo di riserva farebbe poi saltare il grafico: se CoinGecko è solo occupato, lo si aspetta
+        for (int attempt = 0; attempt < 18 && reference.worthWaiting(); attempt++) {
+            Thread.sleep(10_000);
+            reference.refresh();
+        }
         for (Market market : Market.values()) {
             engine.initialPrice(market, market.price(reference.get(market).price()));
         }
         ready = true;
         log.info("Mercato aperto con {} agenti", Member.values().length);
-        for (Market market : Market.values()) fillPast(market);
-    }
-
-    /** Il grafico parte con i prezzi veri delle ultime 24 ore, se mancano. */
-    private void fillPast(Market market) throws InterruptedException {
-        if (candles.countLastDay(market) > 200) return;
-        for (int attempt = 1; attempt <= 3; attempt++) {
-            try {
-                candles.backfill(market, source.history(market, 1), Candles.Source.REAL);
-                Thread.sleep(1500);
-                return;
-            } catch (PriceSource.Unavailable e) {
-                log.info("Storico di {} non disponibile: {}", market, e.getMessage());
-                if (reference.problem() != null) break;
-                Thread.sleep(25_000);
-            }
-        }
-        candles.backfill(market, invented(reference.get(market).price()), Candles.Source.SIM);
-    }
-
-    private List<PriceSource.Point> invented(double end) {
-        List<PriceSource.Point> points = new ArrayList<>();
-        double price = end;
-        long now = Instant.now().getEpochSecond();
-        for (int i = 1; i <= 288; i++) {
-            points.addFirst(new PriceSource.Point(now - i * 300L, price));
-            price *= 1 + random.nextGaussian() * 0.0012;
-        }
-        return points;
+        past.open();
     }
 
     // ---- Bob ----
